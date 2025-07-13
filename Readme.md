@@ -6,7 +6,7 @@ This project showcases an ELT (Extract, Load, Transform) pipeline that processes
 
 ## Pipeline Overview
 
-![airflow.png]
+![airflow.png](./airflow.png)
 
 ## 🚀 Tech Stack
 
