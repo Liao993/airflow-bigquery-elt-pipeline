@@ -4,6 +4,10 @@
 
 This project showcases an ELT (Extract, Load, Transform) pipeline that processes over 1 million rows of global health data using Google Cloud Platform services and Apache Airflow. The goal is to support public health research by building a reporting data mart focused on chronic diseases for top GDP countries.
 
+## Pipeline Overview
+
+![airflow.png]
+
 ## 🚀 Tech Stack
 
 - **Google Cloud Storage**: Stores source data files (.csv)
@@ -24,9 +28,6 @@ for building Apache Airflow VM instance on GCP - Please check https://blog.det.l
 4. **Reporting**:
    - Build a chronic disease data mart for country-level health insights.
 
-## ⚙️ Running the Pipeline
+## Data Source
 
-1. Upload the data to GCS.
-2. Configure Airflow DAG on GCP VM.
-3. Trigger DAG from Airflow UI or CLI.
-4. Verify datasets in BigQuery.
+https://github.com/vishal-bulbule/elt-with-gcp-airflow/blob/master/global_health_data.zip
