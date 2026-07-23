@@ -1,119 +1,194 @@
-# Scalable Public Health ELT Pipeline — GCP, BigQuery & Airflow
+# Public Health ELT Pipeline on GCP
 
-> End-to-end ELT pipeline processing **1M+ global health records** on GCP, with
-> country-level BigQuery partitioning and a chronic disease analytics data mart
-> scoped to the top 5 GDP nations.
+An end-to-end ELT project that loads **1M+ global public health records** from
+Google Cloud Storage into BigQuery, transforms the data into country-specific
+tables, and publishes analytics-ready chronic disease views for reporting.
 
-## Problem Statement
+This project is designed to show practical **data engineering** and
+**analytics engineering** skills: orchestration, cloud storage, warehouse
+modeling, SQL transformation, reporting-layer design, and documentation of
+business-ready outputs.
 
-Global public health datasets are large, multi-country, and politically sensitive —
-health ministries need access to *their* data, not everyone else's. This project
-builds a scalable ELT pipeline that ingests raw records, partitions by country at
-the storage layer, and delivers isolated chronic disease views ready for
-ministerial-level dashboards.
+## What I Built
+
+- Built an Apache Airflow DAG on a GCP VM to orchestrate the full ELT workflow.
+- Loaded raw CSV data from Google Cloud Storage into a BigQuery staging table.
+- Created transformed BigQuery tables for the top 5 GDP countries:
+  `USA`, `China`, `Germany`, `Japan`, and `India`.
+- Created reporting views that standardize column names and expose chronic
+  disease metrics for BI tools.
+- Added a combined `top5GDP_chronic_view` for cross-country comparison.
+- Produced an analytics dashboard to validate trends across country, year,
+  disease, gender, and age group.
 
 ## Architecture
 
-### Airflow DAG
-
 ![Airflow DAG](airflow.png)
 
-The pipeline runs fully automated. Task sequence:
-
+```text
+Google Cloud Storage
+        |
+        v
+Airflow GCS file sensor
+        |
+        v
+BigQuery staging table
+        |
+        v
+Country-level transformed tables
+        |
+        v
+Reporting views for chronic disease analysis
+        |
+        v
+BI / dashboard layer
 ```
-check_file_exists (Sensor)
-    → load_csv_to_bq
-        → create_table_usa / china / germany / india / japan  [parallel]
-        → create_top5_table
-            → create_view_chronic_usa / china / germany / india / japan  [parallel]
-                → all_individual_views_created (EmptyOperator)
+
+## Airflow Workflow
+
+The DAG runs as a manually triggered pipeline and handles dependency order from
+file arrival through reporting-view creation.
+
+```text
+check_file_exists
+    -> load_csv_to_bq
+        -> create_table_usa
+        -> create_table_china
+        -> create_table_germany
+        -> create_table_japan
+        -> create_table_india
+        -> create_top5_table
+            -> create country chronic disease views
+            -> create top 5 GDP chronic disease view
+            -> all_individual_views_created
 ```
 
-### Data Layers
+## Data Model
 
-| Layer | Dataset | Description |
-|---|---|---|
-| Staging | `staging_dataset.global_data` | Raw CSV loaded from GCS, untouched |
-| Transformed | `transformed_data.*` | Country-filtered tables, typed and cleaned |
-| Reporting | `reporting_dataset.*` | Chronic disease views, one per country + top5 aggregate |
+| Layer | BigQuery asset | Purpose |
+| --- | --- | --- |
+| Staging | `staging_dataset.global_data` | Raw CSV data loaded from GCS with minimal changes |
+| Transformed | `transformed_dataset.<country>_table` | Country-specific tables used to reduce repeated filtering and organize domain logic |
+| Transformed | `transformed_dataset.top5GDP_table` | Combined table for top 5 GDP countries |
+| Reporting | `reporting_dataset.<country>_chronic_view` | BI-ready chronic disease view for each country |
+| Reporting | `reporting_dataset.top5GDP_chronic_view` | BI-ready aggregate view for top 5 GDP country comparison |
 
-### Stack
-
-| Component | Tool |
-|---|---|
-| Orchestration | Apache Airflow on GCP VM |
-| Source Storage | Google Cloud Storage |
-| Warehouse | BigQuery |
-| Transformation | BigQuery SQL (DDL + DML) |
-| Partitioning | By country (top 5 GDP nations) |
-| Language | Python |
-
-## Key Engineering Decisions
-
-**Self-managed Airflow on GCP VM vs. Cloud Composer**
-Cloud Composer is a managed Airflow service that abstracts infrastructure.
-This project deliberately uses a raw GCP VM to demonstrate hands-on Airflow
-setup — connection configuration, DAG deployment, scheduler management —
-the kind of ownership expected in smaller DE teams without managed tooling budgets.
-
-**BigQuery partitioning at the storage layer vs. runtime filtering**
-Filtering with `WHERE country = 'USA'` on a 1M+ row unpartitioned table scans
-the full dataset every time. Partitioning by country at table creation means
-BigQuery only reads the relevant partition — predictable costs as data scales.
-
-**Three-layer architecture (staging → transformed → reporting)**
-Staging preserves raw data for auditability and reprocessing. Transformation
-applies business logic without touching the source. Reporting delivers
-consumption-ready, scoped views — clean separation of concerns, standard
-in production warehouses (analogous to Bronze/Silver/Gold in Medallion architecture).
-
-## Findings
+## Analytics Outputs
 
 ![Analytics dashboard](analytic.png)
 
-- Chronic disease burden (Leprosy, Diabetes, HIV/AIDS, Hepatitis, Alzheimer's,
-  Asthma) is distributed evenly across all top 5 GDP countries — no outlier nation.
-- Age group distribution (0-18, 19-35, 36-60, 61+) is uniform across countries,
-  suggesting a balanced global cohort and no sampling bias in the source data.
-- Year-over-year disease prevalence (2000–2009) is stable, confirming the pipeline
-  correctly preserves time-series history without aggregation loss.
-- Country-scoped chronic disease views are immediately BI-tool ready — plugging
-  directly into Looker Studio or Tableau requires no additional transformation.
+The reporting layer supports analysis of:
 
-## Setup
+- Chronic disease prevalence, incidence, mortality, and recovery rates.
+- Disease trends across years.
+- Country-level comparisons across the top 5 GDP countries.
+- Age group and gender distribution.
+- BI-ready views for dashboard tools such as Looker Studio, Tableau, or Power BI.
+
+## Technical Skills Demonstrated
+
+**Data engineering**
+
+- Airflow DAG design and task dependency management.
+- GCS-to-BigQuery ingestion using `GCSToBigQueryOperator`.
+- File availability checks using `GCSObjectExistenceSensor`.
+- BigQuery SQL execution through `BigQueryInsertJobOperator`.
+- Cloud-based ELT workflow design on a self-managed GCP VM.
+
+**Analytics engineering**
+
+- Layered warehouse modeling: staging, transformed, and reporting.
+- SQL-based transformation with reusable templated query files.
+- Reporting-view design with standardized, BI-friendly column names.
+- Domain-focused data marts for chronic disease analysis.
+- Separation of raw, transformed, and consumption-ready data assets.
+
+## Key Design Decisions
+
+### Self-managed Airflow on a GCP VM
+
+I used Apache Airflow on a VM instead of a fully managed service to demonstrate
+hands-on orchestration ownership: DAG deployment, scheduling, Google provider
+operators, service account access, and task monitoring.
+
+### Layered ELT Instead of One-Step Loading
+
+The pipeline keeps raw data in staging, applies country-level transformations in
+a separate dataset, and exposes final views in a reporting dataset. This makes
+the project easier to audit, rerun, debug, and extend.
+
+### Country Tables Plus Reporting Views
+
+The transformed layer creates country-specific tables so downstream reporting
+queries do not repeatedly scan and filter the full raw table. The reporting
+views then select only the columns needed for analytics and standardize names
+for dashboard use.
+
+### SQL Files Separate From DAG Code
+
+Transformation SQL lives in the `sql/` folder and is included by Airflow at
+runtime. This keeps orchestration logic in Python and transformation logic in
+SQL, which is closer to how production analytics teams maintain pipelines.
+
+## Repository Structure
+
+```text
+.
+├── my_pipeline.py
+├── sql/
+│   ├── create_country_table.sql
+│   ├── create_country_view.sql
+│   ├── create_top5_table.sql
+│   └── create_top5_view.sql
+├── airflow.png
+├── analytic.png
+└── Readme.md
+```
+
+## Source Dataset
+
+Dataset used for the project:
+
+[global_health_data.csv](https://github.com/vishal-bulbule/elt-with-gcp-airflow/blob/master/global_health_data.zip)
+
+The dataset contains 1M+ global health records with fields for country, disease,
+year, demographic groups, and public health metrics.
+
+## How to Run
 
 ### Prerequisites
 
-- GCP project with BigQuery and Cloud Storage APIs enabled
-- GCP VM instance with Apache Airflow installed
-  → [Step-by-step setup guide (Medium)](https://blog.det.life/your-first-data-engineering-project-with-google-cloud-virtual-machines-heres-why-and-how-to-set-it-f8a361fa37e1?source=friends_link&sk=2cc842d93f7c86953b03fec500aaf424)
-- Service account with roles: `BigQuery Data Editor`, `Storage Object Viewer`
+- GCP project with BigQuery and Cloud Storage APIs enabled.
+- GCP VM with Apache Airflow installed.
+- Service account with access to Cloud Storage and BigQuery.
+- Airflow Google provider package installed.
 
-### Dataset
+### Configure Project Values
 
-[global_health_data.csv](https://github.com/vishal-bulbule/elt-with-gcp-airflow/blob/master/global_health_data.zip) — 1M+ records, global chronic disease data
+Update these values in `my_pipeline.py` for your GCP environment:
 
-### Environment Variables
-
-```bash
-GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
-GCS_BUCKET=your-bucket-name
-BQ_PROJECT=your-gcp-project-id
-BQ_STAGING_DATASET=staging_dataset
-BQ_TRANSFORMED_DATASET=transformed_data
-BQ_REPORTING_DATASET=reporting_dataset
+```python
+project_id = "your-gcp-project-id"
+bucket_id = "your-gcs-bucket"
+dataset_id = "staging_dataset"
+transform_dataset_id = "transformed_dataset"
+reporting_dataset_id = "reporting_dataset"
 ```
 
-### Run
+### Deploy the DAG
 
 ```bash
-# Place DAG file in Airflow DAGs folder
-cp dags/public_health_elt.py ~/airflow/dags/
-
-# Start Airflow
-airflow webserver --port 8080 &
-airflow scheduler &
-
-# Trigger manually
-airflow dags trigger public_health_elt
+cp my_pipeline.py ~/airflow/dags/
+cp -r sql ~/airflow/dags/
+airflow dags trigger ELT_Global_Health_Data
 ```
+
+## Interview Talking Points
+
+- Designed a cloud ELT workflow from file arrival to reporting-ready views.
+- Used Airflow operators to coordinate GCS ingestion and BigQuery SQL jobs.
+- Modeled the warehouse into clear staging, transformed, and reporting layers.
+- Built reusable SQL templates instead of embedding transformation queries in
+  Python.
+- Created data marts that support both country-specific and cross-country public
+  health analysis.
