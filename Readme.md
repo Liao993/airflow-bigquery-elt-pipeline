@@ -11,7 +11,7 @@ An end-to-end ELT data pipeline orchestrating the ingestion, transformation, and
 
 **Business Goal:** Provide BI-ready, standardized datasets that enable analysts to immediately query disease prevalence, mortality rates, and demographic distributions without performing complex, expensive joins.
 
-*(Include your `analytic.png` here: `![Analytics Dashboard](./analytic.png)`)*
+![Analytics Dashboard](./analytic.png)
 
 ---
 
@@ -19,7 +19,7 @@ An end-to-end ELT data pipeline orchestrating the ingestion, transformation, and
 
 This project utilizes a decoupled architecture, separating orchestration logic (Python) from transformation logic (SQL). The pipeline is orchestrated via a self-managed **Apache Airflow** instance hosted on a **GCP Compute Engine VM**.
 
-*(Include your `airflow.png` here: `![Airflow DAG](./airflow.png)`)*
+![Airflow DAG](./airflow.png)
 
 **The ELT Flow:**
 1. **Sensor:** Airflow `GCSObjectExistenceSensor` verifies the arrival of raw data.
