@@ -1,4 +1,4 @@
-# 🌍 Public Health ELT Pipeline on GCP, host Airflow on VM
+# 🌍 Public Health ELT Pipeline on GCP (host Airflow on GCP Compute Engine VM)
 
 ![GCP](https://img.shields.io/badge/GoogleCloud-%234285F4.svg?style=for-the-badge&logo=google-cloud&logoColor=white)
 ![BigQuery](https://img.shields.io/badge/BigQuery-669DF6.svg?style=for-the-badge&logo=google-cloud&logoColor=white)
