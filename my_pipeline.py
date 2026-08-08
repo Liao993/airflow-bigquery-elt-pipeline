@@ -1,9 +1,9 @@
 from datetime import datetime
-from airflow import DAG
+from airflow import DAG # type: ignore
 from airflow.providers.google.cloud.sensors.gcs import GCSObjectExistenceSensor # type: ignore
 from airflow.providers.google.cloud.transfers.gcs_to_bigquery import GCSToBigQueryOperator # type: ignore
 from airflow.providers.google.cloud.operators.bigquery import BigQueryInsertJobOperator # type: ignore
-from airflow.operators.empty import EmptyOperator
+from airflow.operators.empty import EmptyOperator # type: ignore
 
 # DAG default arguments
 default_args = {
