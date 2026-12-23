@@ -13,7 +13,7 @@ SELECT
 FROM `{{ params.project_id }}.{{ params.transform_dataset_id }}.top5GDP_table`
 WHERE `Disease Name` IN (
     "Alzheimer\'s Disease",
-    "Parkinson's Disease"
+    "Parkinson's Disease",
     'Cancer',
     'Asthma',
     'Diabetes',

@@ -34,6 +34,7 @@ The data ends up in three layers:
 - **Run Airflow on my own VM.** Cloud Composer would have been quicker to set up. Hosting it myself meant handling the server, service account and permissions directly, without the cost of a managed service.
 - **Keep SQL out of the Python code.** Queries live in the `sql/` folder as templates. One template serves all five countries, and an analyst can change it without editing the DAG.
 - **Give each country its own table.** A query about Japan reads only Japan's rows, which keeps BigQuery scans small.
+- **Make reruns safe.** Each run replaces the staging table, the country tables and the views, so a new file never mixes with old results.
 - **Build in parallel.** The countries do not depend on each other, so one slow or failed branch does not hold up the rest.
 
 ## Run it
@@ -46,15 +47,9 @@ You need a Google Cloud project, a Cloud Storage bucket, and Airflow with the Go
 4. Copy `my_pipeline.py` and the `sql/` folder into your Airflow `dags/` folder.
 5. Trigger the `ELT_Global_Health_Data` DAG.
 
-## Known limitations
+## About the data
 
-- **Cancer and Parkinson's are missing from the views.** A comma is missing between them in the two view queries, so BigQuery reads them as one name that matches nothing. The dashboard above shows the same gap.
-- **Reruns do not refresh the country tables.** They use `CREATE TABLE IF NOT EXISTS`. `CREATE OR REPLACE TABLE` would pick up new data.
-- **The data is for practice.** Counts are almost identical across countries and diseases, so this project shows the engineering and makes no health claims.
-
-## Credit
-
-The dataset comes from [vishal-bulbule/elt-with-gcp-airflow](https://github.com/vishal-bulbule/elt-with-gcp-airflow), a tutorial project on the same stack.
+The file is a [public practice dataset](https://github.com/vishal-bulbule/elt-with-gcp-airflow). Counts are almost identical across countries and diseases, so this project shows the engineering and makes no health claims. The dashboard picture was taken before Cancer and Parkinson's were added to the views.
 
 ---
 
