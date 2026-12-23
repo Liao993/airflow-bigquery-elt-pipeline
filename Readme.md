@@ -14,10 +14,14 @@ Everyone who needs a small slice of a large raw file ends up scanning and cleani
 
 ![Airflow DAG](./airflow.png)
 
-1. **Wait:** a sensor checks for the CSV in Cloud Storage for up to five minutes.
-2. **Load:** the file goes into a BigQuery staging table.
-3. **Split:** six tables are built in parallel, one per country and one for all five together.
-4. **Publish:** each table gets a reporting view with clean column names, limited to chronic diseases.
+| Step | Airflow operator | What it does |
+| --- | --- | --- |
+| Wait | `GCSObjectExistenceSensor` | Checks for the CSV in Cloud Storage for up to five minutes |
+| Load | `GCSToBigQueryOperator` | Loads the file into a BigQuery staging table |
+| Split | `BigQueryInsertJobOperator` | Builds six tables in parallel, one per country and one for all five together |
+| Publish | `BigQueryInsertJobOperator` | Gives each table a reporting view with clean column names, limited to chronic diseases |
+
+The data ends up in three layers:
 
 | Layer | BigQuery object | Purpose |
 | --- | --- | --- |
